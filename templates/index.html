@@ -1,132 +1,254 @@
-<!DOCTYPE html>
-<html>
-  <head>
-    <style>
-      .container {
-        /* display: flex; */
-      }
-      .row {
-        display: flex;
-      }
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Circadian Alertness System</title>
+  <style>
+    :root { color-scheme: dark; --bg:#101827; --panel:#182438; --muted:#9fb0c7; --text:#eef4ff; --accent:#65d6ad; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; background:radial-gradient(circle at top,#20344d,#101827 55%); color:var(--text); font-family:Arial,sans-serif; }
+    main { width:min(1050px,94vw); margin:36px auto; }
+    header { text-align:center; margin-bottom:24px; }
+    h1 { margin:0 0 8px; letter-spacing:1px; font-size:clamp(24px,4vw,36px); }
+    header p,.hint { color:var(--muted); line-height:1.5; }
+    .layout { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(250px,1fr); gap:18px; }
+    .card { background:rgba(24,36,56,.95); border:1px solid #2b3d57; border-radius:16px; padding:18px; box-shadow:0 12px 35px #0003; }
+    .video-wrap { background:#080d15; border-radius:12px; overflow:hidden; aspect-ratio:4/3; display:grid; place-items:center; }
+    video { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+    .placeholder { color:var(--muted); padding:20px; text-align:center; }
+    .status { border-radius:10px; padding:14px; background:#26354b; margin:12px 0; font-weight:700; }
+    .status.good { background:#123b32; color:#9bf0ce; }
+    .status.warn { background:#4a3516; color:#ffd58b; }
+    .status.bad { background:#4a2028; color:#ffadb7; }
+    .metric { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #2b3d57; color:var(--muted); }
+    .metric strong { color:var(--text); }
+    .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    button { border:0; border-radius:9px; padding:12px 16px; font-weight:700; cursor:pointer; background:var(--accent); color:#08251d; }
+    button.secondary { background:#34445c; color:var(--text); }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .hint { font-size:13px; }
+    @media(max-width:760px) { .layout { grid-template-columns:1fr; } main { margin:22px auto; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>CIRCADIAN ALERTNESS SYSTEM</h1>
+    <p>Browser-based face and eye monitoring with a local browser alarm.</p>
+  </header>
 
-      .console{
-       margin: 60px 0px 0px 150px; 
-      }
-
-      img{
-        margin-top: 60px;
-        margin-left: 15px;
-      }
-
-      body {
-        background-color: #2b3d50;
-      }
-      #head {
-        font-family: monospace;
-        color: #fff;
-        margin: auto;
-        padding: 35px;
-        font-size: 40px;
-        text-align: center;
-      }
-      #bar {
-        text-align: center;
-        width: 750px;
-        height: 25px;
-        background-color: #dad9d9;
-        margin: 0 auto;
-        font-family: monospace;
-        padding: auto;
-        float: none;
-        border-radius: 5px;
-      }
-      #red {
-        background-color: #e94b35;
-        border-radius: 100%;
-        width: 15px;
-        height: 15px;
-        margin: 0 auto;
-        left: -47%;
-        bottom: -20%;
-        position: relative;
-      }
-      #yellow {
-        background-color: #f0f000;
-        border-radius: 100%;
-        width: 15px;
-        height: 15px;
-        margin: 0 auto;
-        left: -44%;
-        bottom: 40%;
-        position: relative;
-        display: block;
-      }
-      #green {
-        background-color: #1aaf5c;
-        border-radius: 100%;
-        width: 15px;
-        height: 15px;
-        margin: 0 auto;
-        left: -41%;
-        bottom: 99%;
-        position: relative;
-        display: block;
-      }
-      #screen {
-        background-color: #33485e;
-        width: 750px;
-        height: 450px;
-        border-radius: 2%;
-        margin: 0 auto;
-        padding: 1px;
-        overflow-y: auto;
-      }
-      .font {
-        color: #fff;
-        font-family: monospace;
-        font-size: 15px;
-        text-align: left;
-        position: static;
-      }
-    </style>
-  </head>
-  <body>
-      <div id="head"> CIRCADIAN ALERTNESS PRESERVATION SYSTEM </div>
-    <div class="container">
-        
-      <div class="row">
-        <div class="col-lg-8 offset-lg-2">
-         
-          <img src="{{ url_for('video_feed') }}" width="100%" />
-          
-        </div>
-        <div class="console">
-            <!-- Initialising ...... -->
-        
-            
-            <div id="bar">
-              <div id="red"></div>
-              <div id="yellow"></div>
-              <div id="green"></div>
-            </div>
-            <div id="screen">
-        
-            </div>
-        </div>
+  <div class="layout">
+    <section class="card">
+      <div class="video-wrap">
+        <video id="camera" autoplay playsinline muted hidden></video>
+        <div id="placeholder" class="placeholder">Camera is off. Select Start monitoring to grant camera access.</div>
       </div>
+      <div class="actions">
+        <button id="startBtn">Start monitoring</button>
+        <button id="stopBtn" class="secondary" disabled>Stop</button>
+        <button id="silenceBtn" class="secondary" disabled>Silence alarm</button>
+      </div>
+      <p class="hint">Allow camera access when your browser asks. The browser sends reduced-size frames to the server for OpenCV analysis. Frames are processed in memory and are not saved by this application.</p>
+    </section>
 
+    <aside class="card">
+      <h2>Live status</h2>
+      <div id="status" class="status">Not monitoring</div>
+      <div class="metric"><span>Face</span><strong id="faceValue">—</strong></div>
+      <div class="metric"><span>Eyes detected</span><strong id="eyesValue">—</strong></div>
+      <div class="metric"><span>Possible prolonged eye closure</span><strong id="closureValue">0 / 12</strong></div>
+      <p id="detail" class="hint">Start monitoring to begin detection.</p>
+      <p class="hint"><strong>Important:</strong> Haar-cascade eye detection is a basic demonstration, not a medical or safety-certified drowsiness detector. Glasses, lighting, camera angle, and face position can affect results. Do not rely on it while driving or operating machinery.</p>
+    </aside>
+  </div>
+</main>
 
-    </div>
+<audio id="alarm" src="/alarm.mp3" preload="auto" loop></audio>
 
- 
-  </body>
+<script>
+(() => {
+  const video = document.getElementById("camera");
+  const placeholder = document.getElementById("placeholder");
+  const startBtn = document.getElementById("startBtn");
+  const stopBtn = document.getElementById("stopBtn");
+  const silenceBtn = document.getElementById("silenceBtn");
+  const statusBox = document.getElementById("status");
+  const faceValue = document.getElementById("faceValue");
+  const eyesValue = document.getElementById("eyesValue");
+  const closureValue = document.getElementById("closureValue");
+  const detail = document.getElementById("detail");
+  const alarm = document.getElementById("alarm");
 
-  <script>
-    setInterval(() => {
-        document.getElementById("screen").innerHTML+=`
-        <p style="margin-left: 10px;" class="font">Monitoring........</p>`
-        
-        // alert("hello")
-    }, 10000);
-  </script>
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  const CLOSED_FRAME_LIMIT = 12;
+  let stream = null;
+  let running = false;
+  let busy = false;
+  let closedFrames = 0;
+  let noFaceFrames = 0;
+  let alarmActive = false;
+  let alarmSilenced = false;
+
+  function setStatus(message, type = "") {
+    statusBox.textContent = message;
+    statusBox.className = "status" + (type ? " " + type : "");
+  }
+
+  async function start() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setStatus("Camera unavailable: use HTTPS or localhost.", "bad");
+      detail.textContent = "Browser camera access requires a secure context.";
+      return;
+    }
+
+    try {
+      // A user click starts playback permission before the alarm is needed.
+      alarm.muted = true;
+      await alarm.play();
+      alarm.pause();
+      alarm.currentTime = 0;
+      alarm.muted = false;
+
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      });
+      video.srcObject = stream;
+      await video.play();
+      video.hidden = false;
+      placeholder.hidden = true;
+      running = true;
+      closedFrames = 0;
+      noFaceFrames = 0;
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      silenceBtn.disabled = false;
+      setStatus("Monitoring", "good");
+      detail.textContent = "Camera started. Looking for your face and eyes.";
+      monitor();
+    } catch (error) {
+      stopCamera();
+      setStatus("Could not start camera/audio.", "bad");
+      detail.textContent = error.name + ": " + error.message +
+        " — check browser permissions and allow sound.";
+    }
+  }
+
+  function stopCamera() {
+    running = false;
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
+    video.srcObject = null;
+    video.hidden = true;
+    placeholder.hidden = false;
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    silenceBtn.disabled = true;
+    stopAlarm();
+    closedFrames = 0;
+    noFaceFrames = 0;
+    closureValue.textContent = "0 / " + CLOSED_FRAME_LIMIT;
+    faceValue.textContent = "—";
+    eyesValue.textContent = "—";
+    setStatus("Not monitoring");
+  }
+
+  async function monitor() {
+    if (!running) return;
+    if (!busy && video.videoWidth > 0) {
+      busy = true;
+      try {
+        const maxWidth = 640;
+        const scale = Math.min(1, maxWidth / video.videoWidth);
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.72));
+        if (!blob) throw new Error("Could not capture camera frame.");
+
+        const form = new FormData();
+        form.append("frame", blob, "frame.jpg");
+        const response = await fetch("/api/detect", { method: "POST", body: form });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Detection request failed.");
+
+        updateUI(result);
+      } catch (error) {
+        setStatus("Detection connection error", "bad");
+        detail.textContent = error.message;
+      } finally {
+        busy = false;
+      }
+    }
+    if (running) setTimeout(monitor, 200);
+  }
+
+  function updateUI(result) {
+    faceValue.textContent = result.face_detected ? "Detected" : "Not detected";
+    eyesValue.textContent = result.face_detected ? String(result.eyes_detected) : "—";
+
+    if (!result.face_detected) {
+      noFaceFrames++;
+      closedFrames = 0;
+      alarmSilenced = false;
+      closureValue.textContent = "0 / " + CLOSED_FRAME_LIMIT;
+      stopAlarm();
+      setStatus("Face not detected", "warn");
+      detail.textContent = "Move into the camera view and improve lighting. This is not classified as sleep.";
+      return;
+    }
+
+    noFaceFrames = 0;
+    if (result.eyes_detected >= 2) {
+      closedFrames = 0;
+      alarmSilenced = false;
+      stopAlarm();
+      setStatus("Alert — eyes visible", "good");
+      detail.textContent = "Face and at least two eye regions detected.";
+    } else {
+      closedFrames++;
+      if (closedFrames >= CLOSED_FRAME_LIMIT) {
+        setStatus("Possible drowsiness detected", "bad");
+        detail.textContent = "Eyes have not been detected for several consecutive frames. Check your alertness.";
+        if (!alarmSilenced) playAlarm();
+      } else {
+        setStatus("Checking eye visibility", "warn");
+        detail.textContent = result.message;
+      }
+    }
+    closureValue.textContent = closedFrames + " / " + CLOSED_FRAME_LIMIT;
+  }
+
+  async function playAlarm() {
+    if (alarmActive) return;
+    alarmActive = true;
+    try { await alarm.play(); }
+    catch (error) {
+      detail.textContent += " Browser blocked audio; press Start monitoring again and check sound settings.";
+      alarmActive = false;
+    }
+  }
+
+  function stopAlarm() {
+    alarm.pause();
+    alarm.currentTime = 0;
+    alarmActive = false;
+  }
+
+  startBtn.addEventListener("click", start);
+  stopBtn.addEventListener("click", stopCamera);
+  silenceBtn.addEventListener("click", () => {
+    alarmSilenced = true;
+    stopAlarm();
+    detail.textContent = "Alarm silenced. Monitoring continues.";
+  });
+  window.addEventListener("beforeunload", () => {
+    if (stream) stream.getTracks().forEach(track => track.stop());
+  });
+})();
+</script>
+</body>
 </html>
