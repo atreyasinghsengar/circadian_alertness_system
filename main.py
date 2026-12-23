@@ -1,4 +1,3 @@
-
 from flask import Flask, render_template, Response
 import cv2
 import pygame
@@ -17,8 +16,6 @@ def play_warning_sound(flag):
         
         pygame.mixer.music.load(audio_file)
         pygame.mixer.music.play(-1)
-    
-    
     
 def gen_frames(): 
     
